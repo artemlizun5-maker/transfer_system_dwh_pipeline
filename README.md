@@ -10,6 +10,7 @@
 ---
 
 ## Architecture
+```mermaid
 flowchart LR
 
     subgraph SRC["Источники данных"]
@@ -133,10 +134,12 @@ flowchart LR
     dim_routes --> mart_route
     dim_channels --> mart_route
     fct_orders --> mart_route
+```
 
 
 
-    flowchart LR
+```mermaid
+flowchart LR
 
     subgraph CORE["Базовое ядро учета"]
         users[("users<br/>PK: user_id<br/>full_name, phone, email, role, is_active")]
@@ -166,8 +169,7 @@ flowchart LR
     orders -- "1 : N (order_id)" --> order_status_history
     vehicles -- "1 : N (vehicle_id)" --> vehicle_expenses
     drivers -- "1 : N (driver_id)" --> vehicle_expenses
-
-
+```
     
 
 
