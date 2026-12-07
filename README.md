@@ -10,6 +10,167 @@
 ---
 
 ## Architecture
+flowchart LR
+
+    subgraph SRC["Источники данных"]
+        web[Веб-сайт B2C]
+        app[Приложение менеджера]
+    end
+
+    subgraph OLTP["PostgreSQL · oltp"]
+        users[(users)]
+        drivers[(drivers)]
+        vehicles[(vehicles)]
+        routes[(routes)]
+        tariffs[(tariffs)]
+        orders[(orders)]
+        history[(order_status_history)]
+        expenses[(vehicle_expenses)]
+    end
+
+    subgraph STG["PostgreSQL · staging"]
+        stg_users[(users)]
+        stg_drivers[(drivers)]
+        stg_vehicles[(vehicles)]
+        stg_routes[(routes)]
+        stg_tariffs[(tariffs)]
+        stg_orders[(orders)]
+        stg_history[(order_status_history)]
+        stg_expenses[(vehicle_expenses)]
+        control[(etl_control)]
+        errors[(etl_pipeline_errors)]
+    end
+
+    subgraph DBT_STG["dbt · staging models"]
+        s_users[stg_users]
+        s_drivers[stg_drivers]
+        s_vehicles[stg_vehicles]
+        s_routes[stg_routes]
+        s_tariffs[stg_tariffs]
+        s_orders[stg_orders]
+        s_history[stg_order_status_history]
+        s_expenses[stg_vehicle_expenses]
+    end
+
+    subgraph SNAP["dbt · SCD2 snapshots"]
+        snap_users[snap_users]
+        snap_drivers[snap_drivers]
+        snap_vehicles[snap_vehicles]
+        snap_tariffs[snap_tariffs]
+    end
+
+    subgraph DWH["dbt · marts"]
+        dim_drivers[dim_drivers]
+        dim_vehicles[dim_vehicles]
+        dim_routes[dim_routes]
+        dim_tariffs[dim_tariffs]
+        dim_channels[dim_channels]
+        dim_date[dim_date]
+        fct_orders[fct_orders]
+        fct_history[fct_order_status_history]
+        fct_expenses[fct_expenses]
+        mart_perf[mart_driver_performance]
+        mart_payroll[mart_driver_payroll]
+        mart_veh[mart_vehicle_profitability]
+        mart_route[mart_route_analytics]
+    end
+
+    web --> orders
+    app --> orders
+    app --> expenses
+
+    users --> stg_users
+    drivers --> stg_drivers
+    vehicles --> stg_vehicles
+    routes --> stg_routes
+    tariffs --> stg_tariffs
+    orders --> stg_orders
+    history --> stg_history
+    expenses --> stg_expenses
+
+    control -. watermark .-> STG
+    STG -. error log .-> errors
+
+    stg_users --> s_users
+    stg_drivers --> s_drivers
+    stg_vehicles --> s_vehicles
+    stg_routes --> s_routes
+    stg_tariffs --> s_tariffs
+    stg_orders --> s_orders
+    stg_history --> s_history
+    stg_expenses --> s_expenses
+
+    s_users --> snap_users
+    s_drivers --> snap_drivers
+    s_vehicles --> snap_vehicles
+    s_tariffs --> snap_tariffs
+
+    s_drivers --> dim_drivers
+    snap_drivers --> dim_drivers
+    s_vehicles --> dim_vehicles
+    snap_vehicles --> dim_vehicles
+    s_routes --> dim_routes
+    s_tariffs --> dim_tariffs
+    snap_tariffs --> dim_tariffs
+    s_orders --> dim_channels
+    s_orders --> dim_date
+
+    s_orders --> fct_orders
+    s_history --> fct_history
+    s_expenses --> fct_expenses
+
+    dim_drivers --> mart_perf
+    fct_orders --> mart_perf
+
+    dim_drivers --> mart_payroll
+    dim_tariffs --> mart_payroll
+    fct_orders --> mart_payroll
+
+    dim_vehicles --> mart_veh
+    fct_orders --> mart_veh
+    fct_expenses --> mart_veh
+
+    dim_routes --> mart_route
+    dim_channels --> mart_route
+    fct_orders --> mart_route
+
+
+
+    flowchart LR
+
+    subgraph CORE["Базовое ядро учета"]
+        users[("users<br/>PK: user_id<br/>full_name, phone, email, role, is_active")]
+        drivers[("drivers<br/>PK: driver_id | FK: user_id<br/>license_number, experience_years, commission_rate, is_active")]
+        vehicles[("vehicles<br/>PK: vehicle_id<br/>license_plate, brand, model, comfort_class, status")]
+        orders[("orders<br/>PK: order_id | FK: client_id, driver_id, vehicle_id, route_id, tariff_id<br/>source_channel, scheduled_at, distance_km, price, driver_payout, status")]
+        order_status_history[("order_status_history<br/>PK: history_id | FK: order_id, changed_by<br/>old_status, new_status, changed_at")]
+    end
+
+    subgraph TARIFF_MOD["Модуль тарификации"]
+        routes[("routes<br/>PK: route_id<br/>route_name, origin_type, destination_type, base_distance_km")]
+        tariffs[("tariffs<br/>PK: tariff_id | FK: route_id<br/>comfort_class, client_segment, base_price, driver_percent")]
+    end
+
+    subgraph EXPENSE_MOD["Модуль учета затрат"]
+        vehicle_expenses[("vehicle_expenses<br/>PK: expense_id | FK: vehicle_id, driver_id<br/>expense_type, amount, expense_date")]
+    end
+
+    users -- "1 : 0..1 (user_id)" --> drivers
+    users -- "1 : N (client_id)" --> orders
+    users -- "1 : N (changed_by)" --> order_status_history
+    drivers -- "1 : N (driver_id)" --> orders
+    vehicles -- "1 : N (vehicle_id)" --> orders
+    routes -- "1 : N (route_id)" --> orders
+    routes -- "1 : N (route_id)" --> tariffs
+    tariffs -- "1 : N (tariff_id)" --> orders
+    orders -- "1 : N (order_id)" --> order_status_history
+    vehicles -- "1 : N (vehicle_id)" --> vehicle_expenses
+    drivers -- "1 : N (driver_id)" --> vehicle_expenses
+
+
+    
+
+
 ```mermaid
 flowchart LR
 
