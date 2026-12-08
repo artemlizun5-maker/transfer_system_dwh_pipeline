@@ -11,35 +11,33 @@
 
 ## Architecture
 ```mermaid
-flowchart LR
+flowchart TB
 
-    subgraph DIMS["Таблицы измерений (Dimensions)"]
-        dim_drivers[("dim_drivers<br/>PK: driver_sk")]
-        dim_vehicles[("dim_vehicles<br/>PK: vehicle_sk")]
-        dim_routes[("dim_routes<br/>PK: route_sk")]
-        dim_tariffs[("dim_tariffs<br/>PK: tariff_sk")]
-        dim_channels[("dim_channels<br/>PK: channel_sk")]
-        dim_date[("dim_date<br/>PK: date_sk")]
-    end
+    dim_vehicles["dim_vehicles<br/>PK: vehicle_sk"]
+    dim_drivers["dim_drivers<br/>PK: driver_sk"]
+    dim_routes["dim_routes<br/>PK: route_sk"]
+    dim_tariffs["dim_tariffs<br/>PK: tariff_sk"]
 
-    subgraph FACTS["Таблицы фактов (Facts)"]
+    subgraph FACTS["Центр модели — таблицы фактов (Facts)"]
+        fct_expenses[("fct_expenses<br/>FK: vehicle_sk, driver_sk, date_sk")]
         fct_orders[("fct_orders<br/>FK: driver_sk, vehicle_sk, route_sk,<br/>tariff_sk, channel_sk, date_sk")]
         fct_history[("fct_order_status_history<br/>FK: order_id, date_sk")]
-        fct_expenses[("fct_expenses<br/>FK: vehicle_sk, driver_sk, date_sk")]
     end
 
-    dim_drivers -- "1 : N" --> fct_orders
-    dim_vehicles -- "1 : N" --> fct_orders
-    dim_routes -- "1 : N" --> fct_orders
-    dim_tariffs -- "1 : N" --> fct_orders
-    dim_channels -- "1 : N" --> fct_orders
-    dim_date -- "1 : N" --> fct_orders
+    dim_channels["dim_channels<br/>PK: channel_sk"]
+    dim_date["dim_date<br/>PK: date_sk"]
 
-    dim_date -- "1 : N" --> fct_history
+    dim_vehicles ---|"1 : N"| fct_expenses
+    dim_vehicles ---|"1 : N"| fct_orders
+    dim_drivers ---|"1 : N"| fct_expenses
+    dim_drivers ---|"1 : N"| fct_orders
+    dim_routes ---|"1 : N"| fct_orders
+    dim_tariffs ---|"1 : N"| fct_orders
 
-    dim_vehicles -- "1 : N" --> fct_expenses
-    dim_drivers -- "1 : N" --> fct_expenses
-    dim_date -- "1 : N" --> fct_expenses
+    fct_expenses ---|"N : 1"| dim_date
+    fct_orders ---|"N : 1"| dim_channels
+    fct_orders ---|"N : 1"| dim_date
+    fct_history ---|"N : 1"| dim_date
 ```
 
 ```mermaid
