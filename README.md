@@ -72,7 +72,7 @@ flowchart LR
     end
 
     SRC --> OLTP
-    OLTP -- "Инкрементальный ETL" --> STG
+    OLTP --> STG
     STG --> DBT
     DBT --> MARTS
 ```
